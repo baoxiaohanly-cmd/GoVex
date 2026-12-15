@@ -52,7 +52,10 @@ func (p *parser) parseParams() ([]Param, error) {
 	if !p.consume('(') {
 		return nil, p.errf("expected '(' for component parameters")
 	}
-	raw := p.readUntilMatching('(', ')')
+	raw, err := p.readUntilMatching('(', ')')
+	if err != nil {
+		return nil, err
+	}
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
 		return nil, nil
@@ -349,7 +352,10 @@ func (p *parser) parseStateDecl() (StateDecl, error) {
 	}
 	p.skipHorizontalSpace()
 
-	initExpr := p.readLineExpr()
+	initExpr, err := p.readLineExpr()
+	if err != nil {
+		return StateDecl{}, err
+	}
 	return StateDecl{
 		Name: name,
 		Type: strings.TrimSpace(typ.String()),
@@ -377,7 +383,11 @@ func (p *parser) parseDerivedDecl() (DerivedDecl, error) {
 	}
 	p.skipHorizontalSpace()
 
-	expr := strings.TrimSpace(p.readLineExpr())
+	expr, err := p.readLineExpr()
+	if err != nil {
+		return DerivedDecl{}, err
+	}
+	expr = strings.TrimSpace(expr)
 	if expr == "" {
 		return DerivedDecl{}, p.errf("expected expression after '=' in derived declaration %q", name)
 	}
@@ -441,7 +451,11 @@ func (p *parser) parseFlowDecl(derived bool, line int) (FlowDecl, error) {
 		return FlowDecl{}, p.errf("expected '=' in flow declaration %q", name)
 	}
 	p.skipHorizontalSpace()
-	expr := strings.TrimSpace(p.readLineExpr())
+	expr, err := p.readLineExpr()
+	if err != nil {
+		return FlowDecl{}, err
+	}
+	expr = strings.TrimSpace(expr)
 	if expr == "" {
 		return FlowDecl{}, p.errf("expected expression after '=' in flow declaration %q", name)
 	}
@@ -463,7 +477,11 @@ func (p *parser) parseStyleBlock() (StyleBlock, error) {
 	if !p.consume('(') {
 		return StyleBlock{}, p.errf("expected '(' after '@style'")
 	}
-	css := strings.TrimSpace(p.readUntilMatching('(', ')'))
+	css, err := p.readUntilMatching('(', ')')
+	if err != nil {
+		return StyleBlock{}, err
+	}
+	css = strings.TrimSpace(css)
 	return StyleBlock{
 		CSS:  css,
 		Line: line,
@@ -479,7 +497,11 @@ func (p *parser) parseJSCall(hasReturn bool, inlineClient bool) (JSCall, error) 
 
 	returnType := ""
 	if p.consume('[') {
-		returnType = strings.TrimSpace(p.readUntilMatching('[', ']'))
+		raw, err := p.readUntilMatching('[', ']')
+		if err != nil {
+			return JSCall{}, err
+		}
+		returnType = strings.TrimSpace(raw)
 		if returnType != "" {
 			hasReturn = true
 		}
@@ -488,7 +510,11 @@ func (p *parser) parseJSCall(hasReturn bool, inlineClient bool) (JSCall, error) 
 	if !p.consume('(') {
 		return JSCall{}, p.errf("expected '(' after '@js'")
 	}
-	code := strings.TrimSpace(p.readUntilMatching('(', ')'))
+	code, err := p.readUntilMatching('(', ')')
+	if err != nil {
+		return JSCall{}, err
+	}
+	code = strings.TrimSpace(code)
 	vars := extractDollarVars(code)
 
 	p.nextJSID++

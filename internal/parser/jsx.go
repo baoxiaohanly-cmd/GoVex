@@ -105,8 +105,11 @@ func (p *parser) parseAttr() (Attr, error) {
 			}, nil
 		}
 
-		expr := strings.TrimSpace(p.readUntilMatching('{', '}'))
-		return Attr{Name: name, Kind: AttrExpr, Value: expr, Line: line}, nil
+		expr, err := p.readUntilMatching('{', '}')
+		if err != nil {
+			return Attr{}, err
+		}
+		return Attr{Name: name, Kind: AttrExpr, Value: strings.TrimSpace(expr), Line: line}, nil
 	}
 
 	return Attr{}, p.errf("expected '\"' or '{' for attribute %q value", name)
@@ -198,8 +201,11 @@ func (p *parser) parseChildren(el *ElementNode) ([]Node, error) {
 				continue
 			}
 			p.pos, p.line = savedPos, savedLine
-			expr := strings.TrimSpace(p.readUntilMatching('{', '}'))
-			children = append(children, &ExprNode{Start: start, Expr: expr, Line: line})
+			expr, err := p.readUntilMatching('{', '}')
+			if err != nil {
+				return nil, err
+			}
+			children = append(children, &ExprNode{Start: start, Expr: strings.TrimSpace(expr), Line: line})
 			continue
 		}
 
